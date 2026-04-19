@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>BIOS Matching Game | Match Problem → Solution | System Admin Interactive</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #eef2f7;
+            font-family: 'Segoe UI', 'Inter', system-ui, -apple-system, sans-serif;
+            padding: 2rem 1.5rem;
+            color: #1e2f3e;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #0f4c5f, #1c6f8c);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 0.5rem;
+        }
+
+        .sub {
+            color: #2c6280;
+            margin-bottom: 1.5rem;
+            font-weight: 500;
+            border-left: 3px solid #2c7da0;
+            padding-left: 1rem;
+        }
+
+        .game-wrapper {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            margin: 2rem 0 1.5rem;
+        }
+
+        .column {
+            flex: 1;
+            min-width: 280px;
+            background: #f9fbfe;
+            border-radius: 1.5rem;
+            padding: 1rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .column h2 {
+            font-size: 1.4rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-bottom: 2px solid #cbdde9;
+            padding-bottom: 0.5rem;
+        }
+
+        .cards-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        /* card style */
+        .match-card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1rem;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+            border: 1px solid #dce5ec;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .problem-card {
+            border-left: 6px solid #3a86ff;
+        }
+
+        .solution-card {
+            border-left: 6px solid #2b9b5e;
+        }
+
+        .match-card.selected {
+            background: #fff9e0;
+            border: 2px solid #f4c542;
+            transform: scale(1.01);
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
+        }
+
+        .match-card.matched {
+            background: #e2f3e4;
+            border: 1px solid #8fc9a5;
+            opacity: 0.75;
+            cursor: default;
+            filter: grayscale(0.05);
+            text-decoration: none;
+            position: relative;
+        }
+
+        .match-card.matched::after {
+            content: "✓ MATCHED";
+            position: absolute;
+            top: 8px;
+            right: 12px;
+            background: #2b9b5e;
+            color: white;
+            font-size: 0.65rem;
+            font-weight: bold;
+            padding: 0.2rem 0.6rem;
+            border-radius: 30px;
+            letter-spacing: 0.5px;
+        }
+
+        .problem-card.matched::after {
+            background: #2b6e8a;
+        }
+
+        .card-title {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 0.4rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .card-desc {
+            font-size: 0.85rem;
+            color: #2d4a66;
+            line-height: 1.4;
+        }
+
+        .badge-id {
+            font-size: 0.7rem;
+            background: #e9edf2;
+            padding: 0.2rem 0.6rem;
+            border-radius: 20px;
+            font-weight: normal;
+        }
+
+        .feedback {
+            background: #e9f0f5;
+            border-radius: 2rem;
+            padding: 0.6rem 1rem;
+            text-align: center;
+            margin: 1rem 0;
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .reset-btn {
+            background: #1f6392;
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 0.6rem 1.4rem;
+            border-radius: 3rem;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+            display: inline-block;
+        }
+
+        .reset-btn:hover {
+            background: #0d4b70;
+            transform: scale(0.98);
+        }
+
+        .success-message {
+            background: #cbe5cf;
+            color: #1c6e3c;
+            padding: 0.5rem;
+            border-radius: 2rem;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        footer {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #6b8eae;
+            border-top: 1px solid #ccdae6;
+            padding-top: 1.2rem;
+        }
+
+        @media (max-width: 700px) {
+            .game-wrapper {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🔗 BIOS troubleshooting · match game</h1>
+    <div class="sub">Click a problem (left) → then click a solution (right). Match the correct advice with each issue. All 9 scenarios from real‑world BIOS / UEFI administration.</div>
+
+    <div class="game-wrapper">
+        <!-- LEFT: PROBLEMS -->
+        <div class="column">
+            <h2>⚠️ PROBLEMS</h2>
+            <div id="problemsList" class="cards-list"></div>
+        </div>
+
+        <!-- RIGHT: SOLUTIONS (shuffled, no hint) -->
+        <div class="column">
+            <h2>💡 SOLUTIONS (advice)</h2>
+            <div id="solutionsList" class="cards-list"></div>
+        </div>
+    </div>
+
+    <div id="feedbackArea" class="feedback">✨ Click on any problem, then click on a solution to match them.</div>
+    <button id="resetGameBtn" class="reset-btn">🔄 Reset all matches</button>
+
+    <footer>
+        Based on BIOS/UEFI material | Match each system administration issue with the correct troubleshooting step.
+    </footer>
+</div>
+
+<script>
+    // ---------- Data: problems & matching solutions ----------
+    const problemsData = [
+        { id: 1, title: "Can't enter BIOS (Fast Startup)", desc: "Windows 11: No prompt for F2/Delete. Need to change boot order but cannot access BIOS at all." },
+        { id: 2, title: "Boots from old drive, not new SSD", desc: "Installed a new M.2 SSD, but system still boots from the old hard drive. Need to boot from the new drive." },
+        { id: 3, title: "Disable USB ports & prevent re-enable", desc: "Security policy: disable all USB ports in BIOS, but users might enable them again. How to block changes?" },
+        { id: 4, title: "Old Linux won't boot (Secure Boot)", desc: "Trying to run an older Linux distribution on a new UEFI laptop. System refuses to start. Probably Secure Boot issue." },
+        { id: 5, title: "Noisy fans even when idle", desc: "Fans are loud all the time. Want to reduce noise, but don’t know where to adjust settings." },
+        { id: 6, title: "Can't access BIOS in VirtualBox", desc: "Using VirtualBox to learn BIOS, but cannot enter the virtual machine's BIOS. Need a way to practice BIOS settings." },
+        { id: 7, title: "System won't boot after BIOS change", desc: "Changed a setting in BIOS, now black screen, no POST. Cannot start OS." },
+        { id: 8, title: "Slow virtual machines (AMD CPU)", desc: "Running VMs on AMD computer, performance is slow. Heard about a BIOS setting that makes virtualization faster." },
+        { id: 9, title: "Forgot supervisor password", desc: "Set a supervisor password to protect BIOS, now I can’t change any settings. I don’t remember the password." }
+    ];
+
+    const solutionsRaw = [
+        { problemId: 1, advice: "Hold <strong>Shift</strong> while clicking <strong>Restart</strong> → Troubleshoot → Advanced options → UEFI Firmware Settings → Restart. Or interrupt boot 3 times in a row." },
+        { problemId: 2, advice: "Enter BIOS (use Shift+Restart if needed). Go to <strong>Boot</strong> or <strong>Startup</strong> menu. Move the new M.2 SSD to the top of boot order. Save & exit (F10)." },
+        { problemId: 3, advice: "In BIOS, go to <strong>Devices</strong> → <strong>USB Setup</strong> and disable USB ports. Then set a <strong>Supervisor Password</strong> (Security tab) to prevent re‑enabling." },
+        { problemId: 4, advice: "Enter BIOS, find <strong>Secure Boot</strong> under Security or Boot tab, and <strong>disable</strong> it. After installing the old OS, you can re‑enable Secure Boot later." },
+        { problemId: 5, advice: "Look for <strong>Hardware Monitor</strong> or <strong>Intelligent Cooling</strong> (often under Power). Choose <strong>Best Experience / Silent</strong> profile." },
+        { problemId: 6, advice: "VirtualBox does not support virtual BIOS. Use <strong>VMware Workstation</strong>, <strong>Hyper‑V</strong>, or an online <strong>UEFI BIOS simulator</strong>." },
+        { problemId: 7, advice: "Reset BIOS to defaults. Power off, unplug, open case. Locate <strong>CLRTC jumper</strong> (or CMOS jumper). Short the two pins for 10 seconds, then remove." },
+        { problemId: 8, advice: "Enable AMD virtualization: enter BIOS → Advanced → CPU Configuration → enable <strong>SVM Mode</strong> (AMD-V). For Intel, enable <strong>Intel VT-x</strong>." },
+        { problemId: 9, advice: "Reset BIOS using hardware method: use <strong>CLRTC jumper</strong> on motherboard (or remove CMOS battery if older board). This clears supervisor password." }
+    ];
+
+    // Create a shuffled copy of solutions for display (random order)
+    let currentSolutions = [...solutionsRaw];
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+    // Shuffle on initialization
+    currentSolutions = shuffleArray([...solutionsRaw]);
+
+    // State management
+    let matchedProblems = new Array(problemsData.length).fill(false);      // true if matched
+    let matchedSolutions = new Array(currentSolutions.length).fill(false); // true if matched (by index)
+    let selectedProblemId = null;   // stores problem.id (1..9) that is currently selected
+
+    // DOM elements
+    const problemsContainer = document.getElementById('problemsList');
+    const solutionsContainer = document.getElementById('solutionsList');
+    const feedbackDiv = document.getElementById('feedbackArea');
+    const resetBtn = document.getElementById('resetGameBtn');
+
+    // Helper: render all cards
+    function render() {
+        // render problems
+        problemsContainer.innerHTML = '';
+        problemsData.forEach(problem => {
+            const isMatched = matchedProblems[problem.id - 1];
+            const card = document.createElement('div');
+            card.className = `match-card problem-card ${isMatched ? 'matched' : ''}`;
+            if (!isMatched && selectedProblemId === problem.id) {
+                card.classList.add('selected');
+            }
+            card.dataset.problemId = problem.id;
+            card.innerHTML = `
+                <div class="card-title">
+                    <span>⚠️ ${problem.title}</span>
+                    <span class="badge-id">ID ${problem.id}</span>
+                </div>
+                <div class="card-desc">${problem.desc}</div>
+            `;
+            if (!isMatched) {
+                card.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    handleProblemClick(problem.id);
+                });
+            }
+            problemsContainer.appendChild(card);
+        });
+
+        // render solutions - NO HINT about which problem they belong to
+        solutionsContainer.innerHTML = '';
+        currentSolutions.forEach((sol, idx) => {
+            const isMatched = matchedSolutions[idx];
+            const card = document.createElement('div');
+            card.className = `match-card solution-card ${isMatched ? 'matched' : ''}`;
+            card.dataset.solutionIdx = idx;
+            card.dataset.problemIdRef = sol.problemId;
+            // Only display "💡 Solution" without referencing the problem title
+            card.innerHTML = `
+                <div class="card-title">
+                    <span>💡 Solution</span>
+                </div>
+                <div class="card-desc">${sol.advice}</div>
+            `;
+            if (!isMatched) {
+                card.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    handleSolutionClick(sol.problemId, idx);
+                });
+            }
+            solutionsContainer.appendChild(card);
+        });
+
+        // check win condition
+        const allProblemsMatched = matchedProblems.every(v => v === true);
+        if (allProblemsMatched) {
+            feedbackDiv.innerHTML = '🎉 PERFECT! All BIOS problems matched with correct solutions! 🎉';
+            feedbackDiv.classList.add('success-message');
+        } else {
+            feedbackDiv.classList.remove('success-message');
+            if (selectedProblemId) {
+                feedbackDiv.innerHTML = `🔍 Problem ${selectedProblemId} selected. Now click the matching solution (right side).`;
+            } else {
+                feedbackDiv.innerHTML = `✨ Click any problem card, then click the correct solution. ${matchedProblems.filter(v=>v).length} / ${problemsData.length} matched.`;
+            }
+        }
+    }
+
+    // handle click on a problem
+    function handleProblemClick(problemId) {
+        // if problem already matched, ignore
+        if (matchedProblems[problemId - 1]) {
+            feedbackDiv.innerHTML = `⚠️ Problem "${problemsData.find(p=>p.id===problemId).title}" is already matched. Reset if you want to change.`;
+            return;
+        }
+        // set selected problem
+        selectedProblemId = problemId;
+        feedbackDiv.innerHTML = `📌 Problem ${problemId} selected. Now click the correct solution on the right.`;
+        render(); // re-render to highlight selected
+    }
+
+    // handle click on a solution
+    function handleSolutionClick(expectedProblemId, solutionIndex) {
+        // if solution already matched, ignore
+        if (matchedSolutions[solutionIndex]) {
+            feedbackDiv.innerHTML = `⚠️ This solution is already matched to another problem. Reset to try again.`;
+            return;
+        }
+
+        // if no problem selected
+        if (selectedProblemId === null) {
+            feedbackDiv.innerHTML = `👉 First click on a problem (left side), then click the matching solution.`;
+            return;
+        }
+
+        // check if the solution belongs to the selected problem
+        const selectedProblem = selectedProblemId;
+        const solutionItem = currentSolutions[solutionIndex];
+
+        if (solutionItem.problemId === selectedProblem) {
+            // CORRECT MATCH
+            if (matchedProblems[selectedProblem - 1] === false && matchedSolutions[solutionIndex] === false) {
+                matchedProblems[selectedProblem - 1] = true;
+                matchedSolutions[solutionIndex] = true;
+                feedbackDiv.innerHTML = `✅ Correct! "${problemsData.find(p=>p.id===selectedProblem).title}" matched with correct advice. Great job!`;
+                selectedProblemId = null; // clear selection
+                render();
+            } else {
+                feedbackDiv.innerHTML = `⚠️ Something went wrong (already matched). Please reset if needed.`;
+                selectedProblemId = null;
+                render();
+            }
+        } else {
+            // wrong match
+            const correctProblemTitle = problemsData.find(p => p.id === solutionItem.problemId).title;
+            feedbackDiv.innerHTML = `❌ Wrong match! This solution belongs to: “${correctProblemTitle}”. Try again.`;
+            // keep problem selected, user can try another solution
+            render(); // re-render to keep highlighted problem
+        }
+    }
+
+    // reset everything
+    function resetGame() {
+        matchedProblems.fill(false);
+        matchedSolutions.fill(false);
+        selectedProblemId = null;
+        // reshuffle solutions for a fresh game
+        currentSolutions = shuffleArray([...solutionsRaw]);
+        feedbackDiv.innerHTML = `🔄 Game reset! Match each problem with the correct solution. ${problemsData.length} scenarios to solve.`;
+        feedbackDiv.classList.remove('success-message');
+        render();
+    }
+
+    resetBtn.addEventListener('click', resetGame);
+
+    // initial render
+    render();
+</script>
+</body>
+</html>
